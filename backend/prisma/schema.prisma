@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts       Account[]
+  cards          Card[]
+  categories     Category[]
+  transactions   Transaction[]
+  goals          Goal[]
+  recurringBills RecurringBill[]
+}
+
+model Account {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String   // Corrente, Poupança, etc
+  balance   Float
+  color     String
+  number    String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  transactions Transaction[]
+}
+
+model Card {
+  id          Int      @id @default(autoincrement())
+  name        String
+  limit       Float
+  closingDay  Int
+  dueDay      Int
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  transactions Transaction[]
+}
+
+model Category {
+  id     String @id @default(uuid())
+  name   String
+  type   String // income | expense
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+}
+
+model Transaction {
+  id           Int      @id @default(autoincrement())
+  description  String
+  amount       Float
+  type         String   // income | expense
+  category     String
+  date         DateTime
+  status       String   // prevista | realizada
+  nature       String?  // obrigatória | variável
+  
+  installmentsCurrent Int?
+  installmentsTotal   Int?
+
+  accountId Int?
+  account   Account? @relation(fields: [accountId], references: [id])
+
+  cardId Int?
+  card   Card?  @relation(fields: [cardId], references: [id])
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Goal {
+  id                  Int      @id @default(autoincrement())
+  name                String
+  targetAmount        Float
+  currentAmount       Float
+  monthlyContribution Float
+  deadline            DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+}
+
+model RecurringBill {
+  id          Int      @id @default(autoincrement())
+  name        String
+  amount      Float
+  periodicity String   // mensal | semanal
+  dueDay      Int
+  categoryId  String
+  active      Boolean  @default(true)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+}
